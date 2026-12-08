@@ -42,7 +42,7 @@ jobs:
         run: |
           call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
           cmake -S . -B build-ada -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89 "-DBASALT_MODELS=${{ inputs.models }}"
-          cmake --build build-ada -j
+          cmake --build build-ada -j 2
 
       - name: Upload Windows Binaries
         uses: actions/upload-artifact@v4
