@@ -1,0 +1,52 @@
+name: Build Basalt-Ada (Windows x64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Models to build (e.g., all, or qwen4exp;qwen35moe)'
+        required: true
+        default: 'all'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free up disk space on runner
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force "C:\Program Files\dotnet" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "C:\hostedtoolcache\windows\Ruby" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "C:\hostedtoolcache\windows\go" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "C:\Android" -ErrorAction SilentlyContinue
+
+      - name: Install CUDA 13.0 Toolkit
+        uses: Jimver/cuda-toolkit@v0.2.21
+        with:
+          cuda: '13.0.0'
+          method: 'network'
+          sub-packages: '["nvcc_13.0", "cudart_13.0", "cublas_dev_13.0", "curand_dev_13.0", "cusparse_dev_13.0"]'
+
+      - name: Install Ninja
+        run: choco install ninja -y
+
+      - name: Configure and Build
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cmake -S . -B build-ada -G Ninja ^
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DCMAKE_CUDA_ARCHITECTURES=89 ^
+            -DBASALT_MODELS="${{ inputs.models }}"
+          cmake --build build-ada -j
+
+      - name: Upload Windows Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: Basalt-Ada-Windows-x64-sm89
+          path: |
+            bin/*.exe
+            bin/*.dll
