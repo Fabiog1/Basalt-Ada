@@ -23,17 +23,16 @@ jobs:
           Remove-Item -Recurse -Force "C:\hostedtoolcache\windows\go" -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force "C:\Android" -ErrorAction SilentlyContinue
 
-      - name: Install CUDA 13.0.2 Toolkit
+      - name: Install CUDA 13.2.0 Toolkit
         uses: Jimver/cuda-toolkit@v0.2.36
         with:
-          cuda: '13.0.2'
+          cuda: '13.2.0'
           method: 'network'
 
-      - name: Setup MSVC Developer Environment (VS 2022 Toolset)
+      - name: Setup MSVC Developer Environment
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-          toolset: '14.3'
 
       - name: Install Ninja
         run: choco install ninja -y
