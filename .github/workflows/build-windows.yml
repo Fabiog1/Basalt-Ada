@@ -29,17 +29,18 @@ jobs:
           cuda: '13.0.2'
           method: 'network'
 
-      - name: Setup MSVC Developer Environment
+      - name: Setup MSVC Developer Environment (VS 2022 Toolset)
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+          toolset: '14.3'
 
       - name: Install Ninja
         run: choco install ninja -y
 
       - name: Configure and Build
         run: |
-          cmake -S . -B build-ada -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_CUDA_FLAGS="--allow-unsupported-compiler" "-DBASALT_MODELS=${{ inputs.models }}"
+          cmake -S . -B build-ada -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89 "-DBASALT_MODELS=${{ inputs.models }}"
           cmake --build build-ada -j
 
       - name: Upload Windows Binaries
