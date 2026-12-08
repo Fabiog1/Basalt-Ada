@@ -39,7 +39,7 @@ jobs:
 
       - name: Configure and Build
         run: |
-          cmake -S . -B build-ada -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89 "-DBASALT_MODELS=${{ inputs.models }}"
+          cmake -S . -B build-ada -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89 -DCMAKE_CUDA_FLAGS="--allow-unsupported-compiler" "-DBASALT_MODELS=${{ inputs.models }}"
           cmake --build build-ada -j
 
       - name: Upload Windows Binaries
