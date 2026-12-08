@@ -23,16 +23,22 @@ jobs:
           Remove-Item -Recurse -Force "C:\hostedtoolcache\windows\go" -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force "C:\Android" -ErrorAction SilentlyContinue
 
-      - name: Install CUDA 13.2.0 Toolkit
+      - name: Install Visual Studio 2022 C++ Build Tools (MSVC 14.3)
+        shell: pwsh
+        run: |
+          winget install --id Microsoft.VisualStudio.2022.BuildTools --silent --accept-package-agreements --accept-source-agreements --override "--quiet --wait --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+
+      - name: Install CUDA 13.0.2 Toolkit
         uses: Jimver/cuda-toolkit@v0.2.36
         with:
-          cuda: '13.2.0'
+          cuda: '13.0.2'
           method: 'network'
 
-      - name: Setup MSVC Developer Environment
+      - name: Setup MSVC Developer Environment (VS 2022)
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+          toolset: '14.3'
 
       - name: Install Ninja
         run: choco install ninja -y
