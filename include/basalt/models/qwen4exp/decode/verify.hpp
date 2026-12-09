@@ -159,6 +159,10 @@ public:
     /// The window capacity in rows given to init.  A batch planner must never build a window with more rows than this;
     /// kVerifyMaxT only bounds the graphs, not this verifier.
     int max_t() const { return max_t_; }
+    /// Maximum rows of one solo verify window (at most kVerifySegMaxT).
+    int solo_max_t() const { return max_t_ < 8 ? max_t_ : 8; }
+    /// Maximum rows of a device-planned MoE tail window (12 with peer, up to 32 single-card).
+    int dm_rows() const;
     /// The bytes of the device arena init carved.
     uint64_t arena_held() const { return arena_held_; }
     /// The stream its windows and commits run on.
@@ -167,7 +171,7 @@ public:
     // Solo uses the device MoE at every valid width; segmented windows also require batch_dm_.
     bool loan_cpu_misses(int segmented_rows = 0) const {
         return dm_ != nullptr && !ar_on() && route_prior_ <= 0 && route_tail_skip_ <= 0 &&
-               (segmented_rows == 0 || batch_dm_);
+               (segmented_rows == 0 || (batch_dm_ && segmented_rows <= dm_rows()));
     }
 
     /// One window: `tokens[0..T)` at positions pos0.., the pool served per layer; `out[t]` = argmax after token t.
@@ -301,6 +305,10 @@ public:
     /// `f` runs on the calling thread of the next `run`, once the host has served the last layer's ring (every routed
     /// entry of the window has been counted) and before the window's end is awaited.
     void set_served_hook(std::function<void()> f) { served_hook_ = std::move(f); }
+    /// Single-GPU, whole-model event recorded right before the LM head starts, so a drafter can overlap its KV commit.
+    cudaEvent_t df_taps_event() const;
+    /// `f` runs on the calling thread right after the window's graph is submitted and queried.
+    void set_taps_hook(std::function<void()> f) { taps_hook_ = std::move(f); }
 
     // ================================ SEVERAL SEQUENCES IN ONE WINDOW ================================
     //
@@ -576,7 +584,7 @@ private:
     int max_t_ = 0;
     int last_t_ = 0;
     int64_t last_pos0_ = 0;
-    int32_t last_tokens_[8] = {};
+    int32_t last_tokens_[64] = {};
     int64_t n_vocab_ = 0;
     cudaStream_t cs_ = nullptr;
     cudaStream_t sh_cs_ = nullptr;
@@ -625,6 +633,8 @@ private:
     uint32_t* h_flagB_ = nullptr; uint32_t* m_flagB_ = nullptr;  // the PCIe share's DMA copies have landed
     std::function<void()> post_launch_;
     std::function<void()> served_hook_;
+    cudaEvent_t df_taps_ev_ = nullptr;
+    std::function<void()> taps_hook_;
     cudaEvent_t fence_ev_ = nullptr;      // dm_fence
     bool landed_glue_ = true;             // every device-planned layer captured so far ran dec_moe_glue
     cudaEvent_t commit_done_ = nullptr;   // recorded after an async commit (set_commit_async); see wait_commit
